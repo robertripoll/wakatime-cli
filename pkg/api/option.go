@@ -195,11 +195,39 @@ func WithUserAgent(ctx context.Context, plugin string) Option {
 }
 
 // WithCustomHeaders sets custom headers on all requests.
+// Headers with restricted names (e.g., Host, Content-Length) will be skipped
+// to prevent interfering with HTTP semantics. Nil or empty maps are acceptable.
 func WithCustomHeaders(headers map[string]string) Option {
+	// List of headers that should not be overridden by custom headers
+	// to prevent security issues or breaking HTTP semantics
+	restrictedHeaders := map[string]bool{
+		"host":           true,
+		"content-length": true,
+		"connection":     true,
+		"transfer-encoding": true,
+		"trailer":        true,
+		"upgrade":        true,
+	}
+
+	// Pre-filter and validate headers once during option creation
+	validHeaders := make(map[string]string)
+	for key, value := range headers {
+		// Check if header is restricted
+		if restrictedHeaders[strings.ToLower(key)] {
+			continue
+		}
+		validHeaders[key] = value
+	}
+
+	// If no valid headers, return a no-op option
+	if len(validHeaders) == 0 {
+		return func(c *Client) {}
+	}
+
 	return func(c *Client) {
 		next := c.doFunc
 		c.doFunc = func(c *Client, req *http.Request) (*http.Response, error) {
-			for key, value := range headers {
+			for key, value := range validHeaders {
 				req.Header.Set(key, value)
 			}
 

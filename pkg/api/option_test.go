@@ -443,3 +443,68 @@ func TestOption_WithCustomHeaders_Empty(t *testing.T) {
 
 	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
 }
+
+func TestOption_WithCustomHeaders_RestrictedHeaders(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, req *http.Request) {
+		// Verify restricted headers are NOT set
+		assert.Empty(t, req.Header.Get("X-Test-Host"))
+		assert.Empty(t, req.Header.Get("X-Test-Content-Length"))
+		
+		// Verify non-restricted header IS set
+		assert.Equal(t, "allowed-value", req.Header.Get("X-Allowed-Header"))
+
+		numCalls++
+	})
+
+	customHeaders := map[string]string{
+		"Host":              "evil.com",           // Should be filtered out
+		"Content-Length":    "999",                // Should be filtered out
+		"X-Allowed-Header":  "allowed-value",      // Should be allowed
+		"Connection":        "keep-alive",         // Should be filtered out
+		"Transfer-Encoding": "chunked",            // Should be filtered out
+	}
+
+	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
+
+func TestOption_WithCustomHeaders_Nil(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, _ *http.Request) {
+		numCalls++
+	})
+
+	opts := []api.Option{api.WithCustomHeaders(nil)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
