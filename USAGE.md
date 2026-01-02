@@ -45,6 +45,10 @@ import_cfg = /path/to/another/wakatime.cfg
 metrics = true
 guess_language = true
 
+[settings.http_headers]
+X-Custom-Header = custom-value
+X-Another-Header = another-value
+
 [projectmap]
 projects/foo = new project name
 ^/home/user/projects/bar(\d+)/ = project{0}
@@ -112,6 +116,22 @@ Notice how you have to include the exclude patterns from your main `~/.wakatime.
 | import_cfg                     | Optional path to another wakatime.cfg file to import. If set it will overwrite values loaded from $WAKATIME_HOME/.wakatime.cfg file. | _filepath_ | |
 | metrics                        | When set, collects metrics usage in '~/.wakatime/metrics' folder. For further reference visit <https://go.dev/blog/pprof>. | _bool_ | `false` |
 | guess_language                 | When `true`, enables detecting programming language from file contents. | _bool_ | `false` |
+
+### HTTP Headers Section
+
+Custom HTTP headers can be configured to be sent with all API requests. Headers are defined as key-value pairs under the `[settings.http_headers]` section.
+
+```ini
+[settings.http_headers]
+X-Custom-Header = custom-value
+X-Another-Header = another-value
+```
+
+This is useful when you need to send additional headers for authentication, tracking, or routing purposes through proxies or API gateways.
+
+**Note:** Certain headers are automatically filtered out and cannot be overridden by custom headers:
+- **Standard HTTP headers**: `Host`, `Content-Length`, `Connection`, `Transfer-Encoding`, `Trailer`, `Upgrade` (to prevent security issues and HTTP protocol violations)
+- **WakaTime CLI headers**: `Accept`, `Authorization`, `User-Agent`, `Content-Type`, `X-Machine-Name`, `Timezone` (to prevent conflicts with headers set by the CLI itself)
 
 ### Project Map Section
 

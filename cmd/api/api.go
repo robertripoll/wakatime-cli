@@ -81,6 +81,10 @@ func newClient(ctx context.Context, params params.API, opts ...api.Option) (*api
 
 	opts = append(opts, api.WithUserAgent(ctx, params.Plugin))
 
+	if len(params.CustomHeaders) > 0 {
+		opts = append(opts, api.WithCustomHeaders(params.CustomHeaders))
+	}
+
 	return api.NewClient(params.URL, opts...), nil
 }
 

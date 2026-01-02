@@ -383,3 +383,147 @@ func TestOption_WithTimezone(t *testing.T) {
 
 	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
 }
+
+func TestOption_WithCustomHeaders(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, req *http.Request) {
+		assert.Equal(t, []string{"value1"}, req.Header["X-Custom-Header-1"])
+		assert.Equal(t, []string{"value2"}, req.Header["X-Custom-Header-2"])
+
+		numCalls++
+	})
+
+	customHeaders := map[string]string{
+		"X-Custom-Header-1": "value1",
+		"X-Custom-Header-2": "value2",
+	}
+
+	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
+
+func TestOption_WithCustomHeaders_Empty(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, _ *http.Request) {
+		numCalls++
+	})
+
+	customHeaders := map[string]string{}
+
+	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
+
+func TestOption_WithCustomHeaders_RestrictedHeaders(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, req *http.Request) {
+		// Verify restricted standard HTTP headers are NOT overridden
+		assert.NotEqual(t, "evil.com", req.Header.Get("Host"))
+		assert.NotEqual(t, "999", req.Header.Get("Content-Length"))
+		
+		// Verify restricted WakaTime CLI headers are NOT overridden
+		assert.NotEqual(t, "evil-user-agent", req.Header.Get("User-Agent"))
+		assert.NotEqual(t, "evil-auth", req.Header.Get("Authorization"))
+		assert.NotEqual(t, "text/plain", req.Header.Get("Accept"))
+		assert.NotEqual(t, "text/plain", req.Header.Get("Content-Type"))
+		assert.NotEqual(t, "evil-host", req.Header.Get("X-Machine-Name"))
+		assert.NotEqual(t, "UTC", req.Header.Get("Timezone"))
+		
+		// Verify non-restricted header IS set
+		assert.Equal(t, "allowed-value", req.Header.Get("X-Allowed-Header"))
+
+		numCalls++
+	})
+
+	customHeaders := map[string]string{
+		// Standard HTTP headers that should be filtered out
+		"Host":              "evil.com",
+		"Content-Length":    "999",
+		"Connection":        "keep-alive",
+		"Transfer-Encoding": "chunked",
+		
+		// WakaTime CLI headers that should be filtered out
+		"User-Agent":     "evil-user-agent",
+		"Authorization":  "evil-auth",
+		"Accept":         "text/plain",
+		"Content-Type":   "text/plain",
+		"X-Machine-Name": "evil-host",
+		"Timezone":       "UTC",
+		
+		// Non-restricted header that should be allowed
+		"X-Allowed-Header": "allowed-value",
+	}
+
+	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
+
+func TestOption_WithCustomHeaders_Nil(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, _ *http.Request) {
+		numCalls++
+	})
+
+	opts := []api.Option{api.WithCustomHeaders(nil)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
