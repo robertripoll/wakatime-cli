@@ -2443,6 +2443,7 @@ func TestLoadAPIParams_BackoffAt(t *testing.T) {
 	assert.Equal(t, paramspkg.API{
 		BackoffAt:      backoffAt,
 		BackoffRetries: 3,
+		CustomHeaders:  map[string]string{},
 		Key:            "00000000-0000-4000-8000-000000000000",
 		URL:            "https://api.wakatime.com/api/v1",
 		Hostname:       "my-computer",
@@ -3216,4 +3217,30 @@ func TestFlagReadOrder_String(t *testing.T) {
 			assert.Equal(t, value, s)
 		})
 	}
+}
+
+func TestLoadAPIParams_CustomHeaders(t *testing.T) {
+	v := vipertools.MustNew()
+	v.Set("key", "00000000-0000-4000-8000-000000000000")
+	v.Set("settings.http_headers.X-Custom-Header", "custom-value")
+	v.Set("settings.http_headers.X-Another-Header", "another-value")
+
+	params, err := paramspkg.LoadAPIParams(t.Context(), v, paramspkg.FlagReadOrderFlagPrecedence)
+	require.NoError(t, err)
+
+	// Viper lowercases all keys by default, but HTTP headers are case-insensitive
+	assert.Equal(t, map[string]string{
+		"x-custom-header":  "custom-value",
+		"x-another-header": "another-value",
+	}, params.CustomHeaders)
+}
+
+func TestLoadAPIParams_CustomHeaders_Empty(t *testing.T) {
+	v := vipertools.MustNew()
+	v.Set("key", "00000000-0000-4000-8000-000000000000")
+
+	params, err := paramspkg.LoadAPIParams(t.Context(), v, paramspkg.FlagReadOrderFlagPrecedence)
+	require.NoError(t, err)
+
+	assert.Equal(t, map[string]string{}, params.CustomHeaders)
 }

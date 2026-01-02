@@ -383,3 +383,63 @@ func TestOption_WithTimezone(t *testing.T) {
 
 	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
 }
+
+func TestOption_WithCustomHeaders(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, req *http.Request) {
+		assert.Equal(t, []string{"value1"}, req.Header["X-Custom-Header-1"])
+		assert.Equal(t, []string{"value2"}, req.Header["X-Custom-Header-2"])
+
+		numCalls++
+	})
+
+	customHeaders := map[string]string{
+		"X-Custom-Header-1": "value1",
+		"X-Custom-Header-2": "value2",
+	}
+
+	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}
+
+func TestOption_WithCustomHeaders_Empty(t *testing.T) {
+	url, router, tearDown := setupTestServer()
+	defer tearDown()
+
+	var numCalls int
+
+	router.HandleFunc("/", func(_ http.ResponseWriter, _ *http.Request) {
+		numCalls++
+	})
+
+	customHeaders := map[string]string{}
+
+	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+
+	c := api.NewClient("", opts...)
+
+	resp, err := c.Do(t.Context(), req)
+	require.NoError(t, err)
+
+	defer resp.Body.Close()
+
+	assert.Eventually(t, func() bool { return numCalls == 1 }, time.Second, 50*time.Millisecond)
+}

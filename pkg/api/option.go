@@ -193,3 +193,17 @@ func WithUserAgent(ctx context.Context, plugin string) Option {
 		}
 	}
 }
+
+// WithCustomHeaders sets custom headers on all requests.
+func WithCustomHeaders(headers map[string]string) Option {
+	return func(c *Client) {
+		next := c.doFunc
+		c.doFunc = func(c *Client, req *http.Request) (*http.Response, error) {
+			for key, value := range headers {
+				req.Header.Set(key, value)
+			}
+
+			return next(c, req)
+		}
+	}
+}

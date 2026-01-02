@@ -169,6 +169,7 @@ type (
 	API struct {
 		BackoffAt        time.Time
 		BackoffRetries   int
+		CustomHeaders    map[string]string
 		DisableSSLVerify bool
 		Hostname         string
 		Key              string
@@ -407,9 +408,12 @@ func LoadAPIParams(ctx context.Context, v *viper.Viper, order FlagReadOrder) (AP
 		timeout = timeoutSecs
 	}
 
+	customHeaders := vipertools.GetStringMapString(v, "settings.http_headers")
+
 	return API{
 		BackoffAt:        backoffAt,
 		BackoffRetries:   backoffRetries,
+		CustomHeaders:    customHeaders,
 		DisableSSLVerify: vipertools.FirstNonEmptyBool(v, "no-ssl-verify", "settings.no_ssl_verify"),
 		Hostname:         hostname,
 		Key:              apiKey,
