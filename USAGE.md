@@ -129,6 +129,8 @@ X-Another-Header = another-value
 
 This is useful when you need to send additional headers for authentication, tracking, or routing purposes through proxies or API gateways.
 
+**Note:** For security reasons, certain headers (e.g., `Host`, `Content-Length`, `Connection`, `Transfer-Encoding`, `Trailer`, `Upgrade`) are automatically filtered out and cannot be overridden by custom headers.
+
 ### Project Map Section
 
 A key value pair list separated by new line, where the value before equal sign is the regex pattern and the latter is the override project name. Use when a project should be renamed to another when sent to the API. The order of the project map is important, the first match is used. Do not add any leading space before the regex pattern.
