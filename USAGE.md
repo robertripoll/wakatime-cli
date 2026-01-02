@@ -129,7 +129,9 @@ X-Another-Header = another-value
 
 This is useful when you need to send additional headers for authentication, tracking, or routing purposes through proxies or API gateways.
 
-**Note:** For security reasons, certain headers (e.g., `Host`, `Content-Length`, `Connection`, `Transfer-Encoding`, `Trailer`, `Upgrade`) are automatically filtered out and cannot be overridden by custom headers.
+**Note:** Certain headers are automatically filtered out and cannot be overridden by custom headers:
+- **Standard HTTP headers**: `Host`, `Content-Length`, `Connection`, `Transfer-Encoding`, `Trailer`, `Upgrade` (to prevent security issues and HTTP protocol violations)
+- **WakaTime CLI headers**: `Accept`, `Authorization`, `User-Agent`, `Content-Type`, `X-Machine-Name`, `Timezone` (to prevent conflicts with headers set by the CLI itself)
 
 ### Project Map Section
 

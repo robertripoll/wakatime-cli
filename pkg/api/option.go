@@ -195,18 +195,30 @@ func WithUserAgent(ctx context.Context, plugin string) Option {
 }
 
 // WithCustomHeaders sets custom headers on all requests.
-// Headers with restricted names (e.g., Host, Content-Length) will be skipped
-// to prevent interfering with HTTP semantics. Nil or empty maps are acceptable.
+// Headers with restricted names will be skipped to prevent interfering with
+// HTTP semantics or overriding headers set by the existing code.
+// Nil or empty maps are acceptable.
 func WithCustomHeaders(headers map[string]string) Option {
-	// List of headers that should not be overridden by custom headers
-	// to prevent security issues or breaking HTTP semantics
+	// List of headers that should not be overridden by custom headers.
+	// This includes:
+	// 1. Standard HTTP headers that could break protocol semantics
+	// 2. Headers already set by the WakaTime CLI code
 	restrictedHeaders := map[string]bool{
-		"host":           true,
-		"content-length": true,
-		"connection":     true,
+		// Standard HTTP headers that could cause security issues or break HTTP semantics
+		"host":              true,
+		"content-length":    true,
+		"connection":        true,
 		"transfer-encoding": true,
-		"trailer":        true,
-		"upgrade":        true,
+		"trailer":           true,
+		"upgrade":           true,
+		
+		// Headers set by the WakaTime CLI code that should not be overridden
+		"accept":            true, // Set in default doFunc
+		"authorization":     true, // Set by WithAuth and in heartbeat.go
+		"x-machine-name":    true, // Set by WithHostname
+		"timezone":          true, // Set by WithTimezone
+		"user-agent":        true, // Set by WithUserAgent
+		"content-type":      true, // Set per-request in various API methods
 	}
 
 	// Pre-filter and validate headers once during option creation

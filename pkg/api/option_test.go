@@ -451,9 +451,17 @@ func TestOption_WithCustomHeaders_RestrictedHeaders(t *testing.T) {
 	var numCalls int
 
 	router.HandleFunc("/", func(_ http.ResponseWriter, req *http.Request) {
-		// Verify restricted headers are NOT set
-		assert.Empty(t, req.Header.Get("X-Test-Host"))
-		assert.Empty(t, req.Header.Get("X-Test-Content-Length"))
+		// Verify restricted standard HTTP headers are NOT overridden
+		assert.NotEqual(t, "evil.com", req.Header.Get("Host"))
+		assert.NotEqual(t, "999", req.Header.Get("Content-Length"))
+		
+		// Verify restricted WakaTime CLI headers are NOT overridden
+		assert.NotEqual(t, "evil-user-agent", req.Header.Get("User-Agent"))
+		assert.NotEqual(t, "evil-auth", req.Header.Get("Authorization"))
+		assert.NotEqual(t, "text/plain", req.Header.Get("Accept"))
+		assert.NotEqual(t, "text/plain", req.Header.Get("Content-Type"))
+		assert.NotEqual(t, "evil-host", req.Header.Get("X-Machine-Name"))
+		assert.NotEqual(t, "UTC", req.Header.Get("Timezone"))
 		
 		// Verify non-restricted header IS set
 		assert.Equal(t, "allowed-value", req.Header.Get("X-Allowed-Header"))
@@ -462,11 +470,22 @@ func TestOption_WithCustomHeaders_RestrictedHeaders(t *testing.T) {
 	})
 
 	customHeaders := map[string]string{
-		"Host":              "evil.com",           // Should be filtered out
-		"Content-Length":    "999",                // Should be filtered out
-		"X-Allowed-Header":  "allowed-value",      // Should be allowed
-		"Connection":        "keep-alive",         // Should be filtered out
-		"Transfer-Encoding": "chunked",            // Should be filtered out
+		// Standard HTTP headers that should be filtered out
+		"Host":              "evil.com",
+		"Content-Length":    "999",
+		"Connection":        "keep-alive",
+		"Transfer-Encoding": "chunked",
+		
+		// WakaTime CLI headers that should be filtered out
+		"User-Agent":     "evil-user-agent",
+		"Authorization":  "evil-auth",
+		"Accept":         "text/plain",
+		"Content-Type":   "text/plain",
+		"X-Machine-Name": "evil-host",
+		"Timezone":       "UTC",
+		
+		// Non-restricted header that should be allowed
+		"X-Allowed-Header": "allowed-value",
 	}
 
 	opts := []api.Option{api.WithCustomHeaders(customHeaders)}
