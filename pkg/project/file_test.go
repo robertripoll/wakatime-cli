@@ -39,6 +39,62 @@ func TestFile_Detect_FileExists(t *testing.T) {
 	assert.Equal(t, expected, result)
 }
 
+func TestFile_Detect_ProjectPlaceholder(t *testing.T) {
+	tmpDir, err := realpath.Realpath(t.TempDir())
+	require.NoError(t, err)
+
+	copyFile(
+		t,
+		"testdata/wakatime-project-placeholder",
+		filepath.Join(tmpDir, ".wakatime-project"),
+	)
+
+	f := project.File{
+		Filepath: filepath.Join(tmpDir, ".wakatime-project"),
+	}
+
+	result, detected, err := f.Detect(t.Context())
+	require.NoError(t, err)
+
+	// File detector returns raw placeholder - interpolation happens in project.go
+	expected := project.Result{
+		Branch:  "master",
+		Folder:  tmpDir,
+		Project: "my-company/{project}",
+	}
+
+	assert.True(t, detected)
+	assert.Equal(t, expected, result)
+}
+
+func TestFile_Detect_ProjectPlaceholderOnly(t *testing.T) {
+	tmpDir, err := realpath.Realpath(t.TempDir())
+	require.NoError(t, err)
+
+	copyFile(
+		t,
+		"testdata/wakatime-project-only-placeholder",
+		filepath.Join(tmpDir, ".wakatime-project"),
+	)
+
+	f := project.File{
+		Filepath: filepath.Join(tmpDir, ".wakatime-project"),
+	}
+
+	result, detected, err := f.Detect(t.Context())
+	require.NoError(t, err)
+
+	// File detector returns raw placeholder - interpolation happens in project.go
+	expected := project.Result{
+		Branch:  "",
+		Folder:  tmpDir,
+		Project: "{project}",
+	}
+
+	assert.True(t, detected)
+	assert.Equal(t, expected, result)
+}
+
 func TestFile_Detect_ParentFolderExists(t *testing.T) {
 	tmpDir, err := realpath.Realpath(t.TempDir())
 	require.NoError(t, err)

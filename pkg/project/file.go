@@ -10,6 +10,12 @@ import (
 	"github.com/wakatime/wakatime-cli/pkg/log"
 )
 
+const (
+	// projectPlaceholder is the placeholder string that will be replaced
+	// with the auto-detected project name from revision control.
+	projectPlaceholder = "{project}"
+)
+
 // File contains file data.
 type File struct {
 	Filepath string
